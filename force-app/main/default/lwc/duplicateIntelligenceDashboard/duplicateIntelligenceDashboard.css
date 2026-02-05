@@ -1,0 +1,91 @@
+/* Stats Cards */
+.stats-card {
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.stats-card-primary {
+    background: linear-gradient(135deg, #0176d3 0%, #014486 100%);
+    color: white;
+}
+
+.stats-card-danger {
+    background: linear-gradient(135deg, #ea001e 0%, #ba0517 100%);
+    color: white;
+}
+
+.stats-card-warning {
+    background: linear-gradient(135deg, #ff9f43 0%, #ff8500 100%);
+    color: white;
+}
+
+.stats-card-info {
+    background: linear-gradient(135deg, #54698d 0%, #3e516a 100%);
+    color: white;
+}
+
+.stats-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.stats-label {
+    font-size: 0.875rem;
+    opacity: 0.9;
+    margin-top: 0.5rem;
+}
+
+/* Object Stats */
+.object-stat-row {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e5e5e5;
+    transition: background-color 0.2s ease;
+}
+
+.object-stat-row:hover {
+    background-color: #f3f3f3;
+}
+
+.object-stat-row:last-child {
+    border-bottom: none;
+}
+
+.duplicate-count {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #0176d3;
+}
+
+/* Modal Backdrop */
+.slds-backdrop_open {
+    opacity: 0.8;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .stats-number {
+        font-size: 1.75rem;
+    }
+
+    .stats-label {
+        font-size: 0.75rem;
+    }
+}
+
+/* Confidence color indicators */
+:host .slds-text-color_error {
+    color: #ea001e !important;
+    font-weight: 600;
+}
+
+/* Loading state */
+.slds-spinner_container {
+    z-index: 9999;
+}

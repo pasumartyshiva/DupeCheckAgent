@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Bot xmlns="http://soap.sforce.com/2006/04/metadata">
+    <botVersions>
+        <fullName>v1</fullName>
+        <label>Duplicate Intelligence Agent v1</label>
+        <conversationVariables>
+            <name>ObjectName</name>
+            <dataType>Text</dataType>
+            <label>Object API Name</label>
+        </conversationVariables>
+        <conversationVariables>
+            <name>RecordId</name>
+            <dataType>Text</dataType>
+            <label>Record ID</label>
+        </conversationVariables>
+        <conversationVariables>
+            <name>ConfidenceThreshold</name>
+            <dataType>Number</dataType>
+            <label>Confidence Threshold</label>
+        </conversationVariables>
+        <conversationVariables>
+            <name>DuplicateResults</name>
+            <dataType>SObject</dataType>
+            <label>Duplicate Detection Results</label>
+        </conversationVariables>
+        <conversationVariables>
+            <name>MasterRecordId</name>
+            <dataType>Text</dataType>
+            <label>Master Record ID</label>
+        </conversationVariables>
+        <conversationVariables>
+            <name>DuplicateIds</name>
+            <dataType>Text</dataType>
+            <label>Duplicate Record IDs</label>
+        </conversationVariables>
+        
+        <!-- Main Dialog -->
+        <botDialogs>
+            <developerName>Welcome_Dialog</developerName>
+            <label>Welcome Dialog</label>
+            <botSteps>
+                <botMessages>
+                    <message>Hi! I'm your Duplicate Intelligence Agent. I can help you:</message>
+                    <message>1️⃣ Find duplicate records in your Salesforce data</message>
+                    <message>2️⃣ Merge duplicate records intelligently</message>
+                    <message>3️⃣ Prevent duplicates from being created</message>
+                    <message>What would you like to do?</message>
+                </botMessages>
+                <type>Message</type>
+            </botSteps>
+        </botDialogs>
+        
+        <!-- Detect Duplicates Dialog -->
+        <botDialogs>
+            <developerName>Detect_Duplicates_Dialog</developerName>
+            <label>Detect Duplicates</label>
+            <botSteps>
+                <type>CollectInformation</type>
+                <botMessages>
+                    <message>I'll scan for duplicates. Which object should I check?</message>
+                </botMessages>
+                <botVariableOperation>
+                    <botVariableOperands>
+                        <sourceVariable>ObjectName</sourceVariable>
+                    </botVariableOperands>
+                    <type>Set</type>
+                </botVariableOperation>
+            </botSteps>
+            <botSteps>
+                <type>CollectInformation</type>
+                <botMessages>
+                    <message>Got it! Analyzing {!ObjectName} records for duplicates...</message>
+                </botMessages>
+            </botSteps>
+            <botSteps>
+                <type>InvocableAction</type>
+                <botInvocation>
+                    <invocableActionName>FindPotentialDuplicatesAction</invocableActionName>
+                    <invocableActionType>apex</invocableActionType>
+                    <botInvocationParameters>
+                        <name>objectName</name>
+                        <value>{!ObjectName}</value>
+                    </botInvocationParameters>
+                    <botInvocationParameters>
+                        <name>confidenceThreshold</name>
+                        <value>{!ConfidenceThreshold}</value>
+                    </botInvocationParameters>
+                    <botVariableOperation>
+                        <botVariableOperands>
+                            <sourceVariable>DuplicateResults</sourceVariable>
+                        </botVariableOperands>
+                        <type>Set</type>
+                    </botVariableOperation>
+                </botInvocation>
+            </botSteps>
+            <botSteps>
+                <type>Message</type>
+                <botMessages>
+                    <message>✅ Scan complete! I found {!DuplicateResults.totalDuplicatesFound} duplicate sets.</message>
+                    <message>High confidence matches (95%+): {!DuplicateResults.highConfidenceCount}</message>
+                </botMessages>
+            </botSteps>
+        </botDialogs>
+        
+        <!-- Merge Records Dialog -->
+        <botDialogs>
+            <developerName>Merge_Records_Dialog</developerName>
+            <label>Merge Duplicate Records</label>
+            <botSteps>
+                <type>CollectInformation</type>
+                <botMessages>
+                    <message>I'll help you merge duplicate records. Which record should be the master (survivor)?</message>
+                </botMessages>
+                <botVariableOperation>
+                    <botVariableOperands>
+                        <sourceVariable>MasterRecordId</sourceVariable>
+                    </botVariableOperands>
+                    <type>Set</type>
+                </botVariableOperation>
+            </botSteps>
+            <botSteps>
+                <type>CollectInformation</type>
+                <botMessages>
+                    <message>Which records should be merged into the master? (Provide comma-separated IDs)</message>
+                </botMessages>
+                <botVariableOperation>
+                    <botVariableOperands>
+                        <sourceVariable>DuplicateIds</sourceVariable>
+                    </botVariableOperands>
+                    <type>Set</type>
+                </botVariableOperation>
+            </botSteps>
+            <botSteps>
+                <type>Message</type>
+                <botMessages>
+                    <message>🔍 Let me analyze these records and select the best field values...</message>
+                </botMessages>
+            </botSteps>
+            <botSteps>
+                <type>InvocableAction</type>
+                <botInvocation>
+                    <invocableActionName>MergeRecordsAction</invocableActionName>
+                    <invocableActionType>apex</invocableActionType>
+                    <botInvocationParameters>
+                        <name>masterId</name>
+                        <value>{!MasterRecordId}</value>
+                    </botInvocationParameters>
+                    <botInvocationParameters>
+                        <name>duplicateIds</name>
+                        <value>{!DuplicateIds}</value>
+                    </botInvocationParameters>
+                </botInvocation>
+            </botSteps>
+            <botSteps>
+                <type>Message</type>
+                <botMessages>
+                    <message>✅ Merge completed successfully!</message>
+                    <message>📊 Related records transferred automatically</message>
+                    <message>💾 Audit log created for rollback capability</message>
+                </botMessages>
+            </botSteps>
+        </botDialogs>
+        
+        <!-- ML Intents -->
+        <mlDomain>
+            <mlIntents>
+                <developerName>Find_Duplicates</developerName>
+                <label>Find Duplicates</label>
+                <mlIntentUtterances>
+                    <utterance>find duplicates</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>scan for duplicates</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>detect duplicate records</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>check for duplicates in accounts</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>show me duplicate contacts</utterance>
+                </mlIntentUtterances>
+            </mlIntents>
+            
+            <mlIntents>
+                <developerName>Merge_Duplicates</developerName>
+                <label>Merge Duplicates</label>
+                <mlIntentUtterances>
+                    <utterance>merge duplicates</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>combine duplicate records</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>merge these accounts</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>clean up duplicates</utterance>
+                </mlIntentUtterances>
+            </mlIntents>
+            
+            <mlIntents>
+                <developerName>Prevent_Duplicates</developerName>
+                <label>Prevent Duplicates</label>
+                <mlIntentUtterances>
+                    <utterance>prevent duplicates</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>block duplicate creation</utterance>
+                </mlIntentUtterances>
+                <mlIntentUtterances>
+                    <utterance>enable duplicate prevention</utterance>
+                </mlIntentUtterances>
+            </mlIntents>
+        </mlDomain>
+    </botVersions>
+    
+    <defaultOutboundFlow>
+        <name>Welcome_Dialog</name>
+    </defaultOutboundFlow>
+    <description>AI-powered agent for detecting, merging, and preventing duplicate records</description>
+    <label>Duplicate Intelligence Agent</label>
+    <type>AgentforceAssistant</type>
+</Bot>

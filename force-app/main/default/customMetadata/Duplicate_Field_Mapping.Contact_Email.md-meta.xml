@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <label>Contact Email</label>
+    <protected>false</protected>
+    <values>
+        <field>Detection_Config__c</field>
+        <value xsi:type="xsd:string">Duplicate_Detection_Config.Contact</value>
+    </values>
+    <values>
+        <field>Field_API_Name__c</field>
+        <value xsi:type="xsd:string">Email</value>
+    </values>
+    <values>
+        <field>Is_Primary_Key__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Match_Type__c</field>
+        <value xsi:type="xsd:string">Exact</value>
+    </values>
+    <values>
+        <field>Merge_Strategy__c</field>
+        <value xsi:type="xsd:string">MasterWins</value>
+    </values>
+    <values>
+        <field>Weight__c</field>
+        <value xsi:type="xsd:double">10</value>
+    </values>
+</CustomMetadata>

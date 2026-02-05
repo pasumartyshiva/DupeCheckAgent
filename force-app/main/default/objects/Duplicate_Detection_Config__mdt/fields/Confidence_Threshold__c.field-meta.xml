@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Confidence_Threshold__c</fullName>
+    <defaultValue>75</defaultValue>
+    <description>Minimum confidence score to consider as duplicate (0-100)</description>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <label>Confidence Threshold</label>
+    <precision>5</precision>
+    <required>true</required>
+    <scale>2</scale>
+    <type>Number</type>
+</CustomField>

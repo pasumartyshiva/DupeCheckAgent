@@ -1,0 +1,35 @@
+{
+  "name": "dupe-check-agent",
+  "version": "1.0.0",
+  "description": "AI-powered duplicate detection, prevention, and merging solution for Salesforce",
+  "main": "index.js",
+  "scripts": {
+    "sf": "./node_modules/.bin/sf",
+    "deploy": "./node_modules/.bin/sf project deploy start --source-path force-app",
+    "deploy:validate": "./node_modules/.bin/sf project deploy start --source-path force-app --dry-run",
+    "test": "./node_modules/.bin/sf apex run test --test-level RunLocalTests --code-coverage",
+    "test:local": "./node_modules/.bin/sf apex run test --test-level RunLocalTests --code-coverage --result-format human",
+    "org:open": "./node_modules/.bin/sf org open",
+    "org:login": "./node_modules/.bin/sf org login web --set-default-dev-hub",
+    "permset:assign": "./node_modules/.bin/sf org assign permset --name Duplicate_Intelligence_Admin"
+  },
+  "keywords": [
+    "salesforce",
+    "duplicate-detection",
+    "agentforce",
+    "lwc",
+    "apex"
+  ],
+  "author": "Duplicate Intelligence Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@salesforce/cli": "^2.121.7"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pasumartyshiva/DupeCheckAgent.git"
+  }
+}

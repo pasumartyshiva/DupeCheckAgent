@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Full access to Duplicate Intelligence features including configuration and merge capabilities</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Duplicate Intelligence Admin</label>
+    <classAccesses>
+        <apexClass>DuplicateConfigService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>DuplicateDetectionEngine</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>DuplicateIntelligenceController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>DuplicatePreventionHandler</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FindPotentialDuplicatesAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>MergeEngine</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>MergeRecordsAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <tabSettings>
+        <tab>Duplicate_Intelligence_Dashboard</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <customMetadataTypeAccesses>
+        <enabled>true</enabled>
+        <name>Duplicate_Detection_Config__mdt</name>
+    </customMetadataTypeAccesses>
+    <customMetadataTypeAccesses>
+        <enabled>true</enabled>
+        <name>Duplicate_Field_Mapping__mdt</name>
+    </customMetadataTypeAccesses>
+</PermissionSet>

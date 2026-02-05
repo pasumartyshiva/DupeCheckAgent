@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Dashboard for managing duplicate records with AI-powered intelligence</description>
+    <label>Duplicate Intelligence</label>
+    <lwcComponent>duplicateIntelligenceDashboard</lwcComponent>
+    <motif>Custom48: Gears</motif>
+</CustomTab>
