@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersion>1</activeVersion>
+    <developerName>Generic_Duplicate_Analysis</developerName>
+    <masterLabel>Generic Duplicate Analysis</masterLabel>
+    <templateVersions>
+        <content>You are an expert data quality analyst. Analyze the following record pairs to identify duplicates.
+
+OBJECT TYPE: {!$Input:ObjectType}
+
+RECORDS TO COMPARE:
+{!$Input:RecordData}
+
+FIELD WEIGHTS (higher = more important):
+{!$Input:FieldWeights}
+
+ANALYSIS INSTRUCTIONS:
+1. Compare each pair of records based on the provided fields
+2. Consider semantic similarity, not just exact matches
+3. Account for common variations:
+   - Name abbreviations and suffixes
+   - Phone/address formatting differences
+   - Email domain variations
+   - Company name variations (Inc, Corp, LLC, etc.)
+4. Weight your confidence based on the field weights provided
+
+RESPONSE FORMAT (JSON):
+```json
+{
+  "duplicateSets": [
+    {
+      "recordIds": ["id1", "id2"],
+      "confidenceScore": 95,
+      "matchReason": "Matching email and similar company name",
+      "suggestedMaster": "id1",
+      "masterReason": "More complete data"
+    }
+  ],
+  "totalPairsAnalyzed": 10,
+  "duplicatesFound": 2
+}
+```
+
+Be thorough but precise. Only flag true duplicates with confidence >= 75.</content>
+        <inputs>
+            <apiName>ObjectType</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Object Type</masterLabel>
+            <referenceName>Input</referenceName>
+            <required>true</required>
+            <type>PRIMITIVE</type>
+        </inputs>
+        <inputs>
+            <apiName>RecordData</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Record Data JSON</masterLabel>
+            <referenceName>Input</referenceName>
+            <required>true</required>
+            <type>PRIMITIVE</type>
+        </inputs>
+        <inputs>
+            <apiName>FieldWeights</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Field Weights JSON</masterLabel>
+            <referenceName>Input</referenceName>
+            <required>false</required>
+            <type>PRIMITIVE</type>
+        </inputs>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <versionNumber>1</versionNumber>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+</GenAiPromptTemplate>

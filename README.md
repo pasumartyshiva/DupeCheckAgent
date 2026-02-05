@@ -4,13 +4,29 @@ An AI-powered duplicate detection, prevention, and merging solution for Salesfor
 
 ## Features
 
-- **AI-Powered Detection**: Multiple matching algorithms (Exact, Fuzzy, Phonetic, Normalized)
+- **Atlas/Einstein AI Integration**: Semantic duplicate detection using Prompt Templates and LLM reasoning
+- **Hybrid Detection Mode**: Fast algorithmic pre-filter + AI verification for best accuracy
+- **Multiple Matching Algorithms**: Exact, Fuzzy (Levenshtein), Phonetic (Soundex), Normalized matching
 - **Universal Object Support**: Works with any Salesforce object via Custom Metadata configuration
 - **Real-Time Prevention**: Block duplicates before they're created with configurable triggers
 - **Intelligent Merging**: Smart field value selection with multiple merge strategies
 - **Agentforce Integration**: Natural language duplicate management via conversational AI
 - **Visual Dashboard**: LWC-based dashboard for monitoring and management
 - **Checkmarx Compliant**: Code follows Salesforce security and Checkmarx best practices
+
+## Detection Modes
+
+| Mode | Speed | Accuracy | Use Case |
+|------|-------|----------|----------|
+| **Algorithmic** | Fast (ms) | Good | Real-time triggers, large batches |
+| **AI (Atlas)** | Slow (seconds) | Excellent | Complex semantic matching |
+| **Hybrid** | Medium | Best | Batch scans with high accuracy needs |
+
+### When to Use Each Mode
+
+- **Algorithmic**: Real-time duplicate prevention, scanning millions of records
+- **AI**: Finding "IBM" = "International Business Machines", semantic understanding
+- **Hybrid**: Daily batch scans where accuracy matters more than speed
 
 ## Architecture
 

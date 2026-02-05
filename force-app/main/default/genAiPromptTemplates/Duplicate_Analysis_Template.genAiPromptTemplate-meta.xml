@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersion>1</activeVersion>
+    <developerName>Duplicate_Analysis_Template</developerName>
+    <masterLabel>Duplicate Analysis Template</masterLabel>
+    <relatedEntity>Account</relatedEntity>
+    <templateVersions>
+        <content>You are an expert data quality analyst specializing in duplicate record detection.
+
+TASK: Analyze the following pairs of records and determine if they represent the same real-world entity.
+
+RECORDS TO ANALYZE:
+{!$Input:RecordPairs}
+
+ANALYSIS CRITERIA:
+1. **Name Similarity**: Consider variations like abbreviations (IBM vs International Business Machines), spelling variations, and common suffixes (Inc, Corp, LLC, Ltd)
+2. **Address Matching**: Same location with different formatting counts as a match
+3. **Contact Information**: Matching phone numbers or emails are strong indicators
+4. **Website/Domain**: Same domain with different protocols (http/https) or www prefix counts as match
+5. **Business Context**: Consider if records could represent the same organization in different forms
+
+RESPONSE FORMAT:
+For each pair, provide:
+- **Pair ID**: The identifier for this comparison
+- **Is Duplicate**: true or false
+- **Confidence Score**: 0-100 (100 = definite duplicate)
+- **Match Reasons**: List of fields/factors that indicate a match
+- **Differences**: Notable differences that might indicate separate entities
+
+Return your analysis as a JSON array:
+```json
+[
+  {
+    "pairId": "1",
+    "isDuplicate": true,
+    "confidenceScore": 95,
+    "matchReasons": ["Same website domain", "Similar company name"],
+    "differences": ["Different phone numbers"]
+  }
+]
+```
+
+Be thorough but conservative - only mark as duplicates when you have high confidence.</content>
+        <inputs>
+            <apiName>RecordPairs</apiName>
+            <definition>SOBJECT://Account</definition>
+            <masterLabel>Record Pairs</masterLabel>
+            <maxOccurs>50</maxOccurs>
+            <minOccurs>1</minOccurs>
+            <referenceName>Input</referenceName>
+            <required>true</required>
+            <type>SOBJECT</type>
+        </inputs>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <versionNumber>1</versionNumber>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+</GenAiPromptTemplate>

@@ -1,6 +1,7 @@
 /**
  * @description Agentforce Invocable Action for duplicate detection
  *              Exposes duplicate detection capabilities to Flows and Agentforce
+ *              Supports both algorithmic and AI-enhanced detection modes
  * @author Duplicate Intelligence Team
  * @date 2024
  */
@@ -13,7 +14,7 @@ public with sharing class FindPotentialDuplicatesAction {
      */
     @InvocableMethod(
         label='Find Potential Duplicates'
-        description='AI-powered duplicate detection for any configured object'
+        description='AI-powered duplicate detection for any configured object. Supports Atlas Engine for semantic matching.'
         category='Duplicate Intelligence'
     )
     public static List<Result> findDuplicates(List<Request> requests) {
@@ -29,15 +30,40 @@ public with sharing class FindPotentialDuplicatesAction {
                 }
 
                 List<DuplicateDetectionEngine.DuplicateSet> duplicates;
+                Set<Id> recordIds = req.recordId != null ? new Set<Id>{req.recordId} : null;
 
-                // Check if scanning specific record or all records
-                if (req.recordId != null) {
-                    duplicates = DuplicateDetectionEngine.detectDuplicates(
-                        req.objectName,
-                        new Set<Id>{req.recordId}
-                    );
+                // Determine detection mode
+                String detectionMode = req.useAI == true ? 'AI' :
+                                       req.useHybrid == true ? 'Hybrid' : 'Algorithmic';
+
+                // Execute detection based on mode
+                if (req.useAI == true) {
+                    // Full AI detection using Atlas Engine
+                    AIDetectionEngine.AIAnalysisResult aiResult =
+                        AIDetectionEngine.detectDuplicatesWithAI(req.objectName, recordIds);
+                    duplicates = aiResult.duplicateSets;
+                    result.usedAI = aiResult.usedAI;
+                    result.aiModel = aiResult.aiModel;
+                    result.processingTimeMs = aiResult.processingTimeMs;
+                } else if (req.useHybrid == true) {
+                    // Hybrid mode: Algorithmic pre-filter + AI verification
+                    AIDetectionEngine.AIAnalysisResult aiResult =
+                        AIDetectionEngine.detectDuplicatesHybrid(req.objectName, recordIds);
+                    duplicates = aiResult.duplicateSets;
+                    result.usedAI = aiResult.usedAI;
+                    result.aiModel = aiResult.aiModel;
+                    result.processingTimeMs = aiResult.processingTimeMs;
                 } else {
-                    duplicates = DuplicateDetectionEngine.scanAllRecords(req.objectName);
+                    // Standard algorithmic detection (fast)
+                    Long startTime = System.currentTimeMillis();
+                    if (recordIds != null) {
+                        duplicates = DuplicateDetectionEngine.detectDuplicates(req.objectName, recordIds);
+                    } else {
+                        duplicates = DuplicateDetectionEngine.scanAllRecords(req.objectName);
+                    }
+                    result.usedAI = false;
+                    result.aiModel = 'Algorithmic';
+                    result.processingTimeMs = System.currentTimeMillis() - startTime;
                 }
 
                 // Filter by confidence threshold if specified
@@ -58,7 +84,8 @@ public with sharing class FindPotentialDuplicatesAction {
                 result.totalDuplicatesFound = filteredDuplicates.size();
                 result.highConfidenceCount = countHighConfidence(filteredDuplicates);
                 result.success = true;
-                result.message = 'Found ' + filteredDuplicates.size() + ' duplicate sets';
+                result.detectionMode = detectionMode;
+                result.message = 'Found ' + filteredDuplicates.size() + ' duplicate sets using ' + detectionMode + ' detection';
 
             } catch (Exception e) {
                 result.success = false;
@@ -113,6 +140,20 @@ public with sharing class FindPotentialDuplicatesAction {
             description='Minimum confidence score to report (default from config)'
         )
         public Decimal confidenceThreshold;
+
+        @InvocableVariable(
+            required=false
+            label='Use AI Detection'
+            description='Use Atlas Engine AI for semantic duplicate detection (slower but smarter)'
+        )
+        public Boolean useAI;
+
+        @InvocableVariable(
+            required=false
+            label='Use Hybrid Detection'
+            description='Use fast algorithmic pre-filter with AI verification (best of both)'
+        )
+        public Boolean useHybrid;
     }
 
     /**
@@ -137,11 +178,24 @@ public with sharing class FindPotentialDuplicatesAction {
         @InvocableVariable(label='Message')
         public String message;
 
+        @InvocableVariable(label='Used AI')
+        public Boolean usedAI;
+
+        @InvocableVariable(label='AI Model')
+        public String aiModel;
+
+        @InvocableVariable(label='Detection Mode')
+        public String detectionMode;
+
+        @InvocableVariable(label='Processing Time (ms)')
+        public Long processingTimeMs;
+
         public Result() {
             this.duplicateSets = new List<DuplicateDetectionEngine.DuplicateSet>();
             this.totalDuplicatesFound = 0;
             this.highConfidenceCount = 0;
             this.success = false;
+            this.usedAI = false;
         }
     }
 }
