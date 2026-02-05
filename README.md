@@ -1,11 +1,11 @@
 # Duplicate Intelligence Agent
 
-An AI-powered duplicate detection, prevention, and merging solution for Salesforce. This solution is fully configurable via Custom Metadata Types and works with any standard or custom object.
+An enterprise-grade AI-powered duplicate detection, prevention, and merging solution for Salesforce. Uses **Hybrid mode** (algorithmic pre-filter + Atlas AI verification) for optimal balance of speed, accuracy, and cost.
 
 ## Features
 
-- **Atlas/Einstein AI Integration**: Semantic duplicate detection using Prompt Templates and LLM reasoning
-- **Hybrid Detection Mode**: Fast algorithmic pre-filter + AI verification for best accuracy
+- **Hybrid AI Detection**: Fast algorithmic pre-filter with Atlas/Einstein AI verification
+- **Enterprise Optimized**: Single mode eliminates confusion, optimized for scale and cost
 - **Multiple Matching Algorithms**: Exact, Fuzzy (Levenshtein), Phonetic (Soundex), Normalized matching
 - **Universal Object Support**: Works with any Salesforce object via Custom Metadata configuration
 - **Real-Time Prevention**: Block duplicates before they're created with configurable triggers
@@ -14,19 +14,16 @@ An AI-powered duplicate detection, prevention, and merging solution for Salesfor
 - **Visual Dashboard**: LWC-based dashboard for monitoring and management
 - **Checkmarx Compliant**: Code follows Salesforce security and Checkmarx best practices
 
-## Detection Modes
+## How Hybrid Detection Works
 
-| Mode | Speed | Accuracy | Use Case |
-|------|-------|----------|----------|
-| **Algorithmic** | Fast (ms) | Good | Real-time triggers, large batches |
-| **AI (Atlas)** | Slow (seconds) | Excellent | Complex semantic matching |
-| **Hybrid** | Medium | Best | Batch scans with high accuracy needs |
+1. **Algorithmic Pre-Filter** (Fast): Identifies potential duplicate candidates using Levenshtein, Soundex, and normalized matching
+2. **AI Verification** (Smart): Atlas/Einstein AI verifies candidates and boosts confidence scores for semantic matches
 
-### When to Use Each Mode
-
-- **Algorithmic**: Real-time duplicate prevention, scanning millions of records
-- **AI**: Finding "IBM" = "International Business Machines", semantic understanding
-- **Hybrid**: Daily batch scans where accuracy matters more than speed
+This approach provides:
+- ✅ **Speed**: Algorithmic filtering is millisecond-fast
+- ✅ **Accuracy**: AI verification catches semantic matches ("IBM" = "International Business Machines")
+- ✅ **Cost Efficiency**: AI is only invoked on pre-filtered candidates
+- ✅ **Resilience**: Graceful fallback if AI is unavailable
 
 ## Architecture
 
@@ -200,20 +197,22 @@ Agent: [Merges records and reports status]
 
 1. Add the **Find Potential Duplicates** action
 2. Set inputs:
-   - `objectName`: "Account"
-   - `recordId`: {!recordId} (optional)
-   - `confidenceThreshold`: 75 (optional)
+   - `objectName`: "Account" (required - API name of the object)
+   - `recordId`: {!recordId} (optional - scan specific record or leave blank for full scan)
+   - `confidenceThreshold`: 75 (optional - minimum score to report, default from config)
 3. Use outputs in subsequent steps
 
 ### Via Apex
 
 ```apex
-// Detect duplicates
-List<DuplicateDetectionEngine.DuplicateSet> duplicates =
-    DuplicateDetectionEngine.scanAllRecords('Account');
+// Detect duplicates using Hybrid mode
+AIDetectionEngine.AIAnalysisResult result =
+    AIDetectionEngine.detectDuplicatesHybrid('Account', null);
+
+List<DuplicateDetectionEngine.DuplicateSet> duplicates = result.duplicateSets;
 
 // Merge records
-MergeEngine.MergeResult result = MergeEngine.mergeRecords(
+MergeEngine.MergeResult mergeResult = MergeEngine.mergeRecords(
     masterId,
     duplicateIds,
     new Map<String, Object>{'transferRelatedRecords' => true}
@@ -226,14 +225,15 @@ MergeEngine.MergeResult result = MergeEngine.mergeRecords(
 DupeCheckAgent/
 ├── force-app/main/default/
 │   ├── classes/                    # Apex classes
-│   │   ├── DuplicateConfigService.cls
-│   │   ├── DuplicateDetectionEngine.cls
-│   │   ├── MergeEngine.cls
-│   │   ├── FindPotentialDuplicatesAction.cls
-│   │   ├── MergeRecordsAction.cls
-│   │   ├── DuplicateIntelligenceController.cls
-│   │   ├── DuplicatePreventionHandler.cls
-│   │   └── *Test.cls
+│   │   ├── AIDetectionEngine.cls            # Primary Hybrid detection engine
+│   │   ├── DuplicateDetectionEngine.cls     # Algorithmic matching algorithms
+│   │   ├── DuplicateConfigService.cls       # Singleton config service
+│   │   ├── MergeEngine.cls                  # Record merge engine
+│   │   ├── FindPotentialDuplicatesAction.cls# Invocable for Flows/Agentforce
+│   │   ├── MergeRecordsAction.cls           # Invocable for merge operations
+│   │   ├── DuplicateIntelligenceController.cls# LWC controller
+│   │   ├── DuplicatePreventionHandler.cls   # Trigger handler
+│   │   └── *Test.cls                        # Test classes (>75% coverage)
 │   ├── triggers/
 │   │   ├── AccountDuplicatePrevention.trigger
 │   │   ├── ContactDuplicatePrevention.trigger

@@ -1,7 +1,7 @@
 /**
  * @description Agentforce Invocable Action for duplicate detection
  *              Exposes duplicate detection capabilities to Flows and Agentforce
- *              Supports both algorithmic and AI-enhanced detection modes
+ *              Uses Hybrid mode: Fast algorithmic pre-filter + Atlas AI verification
  * @author Duplicate Intelligence Team
  * @date 2024
  */
@@ -9,12 +9,13 @@ public with sharing class FindPotentialDuplicatesAction {
 
     /**
      * @description Main invocable method for duplicate detection
+     *              Uses Hybrid mode for optimal enterprise performance
      * @param requests List of detection requests
      * @return List of detection results
      */
     @InvocableMethod(
         label='Find Potential Duplicates'
-        description='AI-powered duplicate detection for any configured object. Supports Atlas Engine for semantic matching.'
+        description='AI-powered duplicate detection using Hybrid mode: fast algorithmic pre-filter with Atlas Engine AI verification for accuracy.'
         category='Duplicate Intelligence'
     )
     public static List<Result> findDuplicates(List<Request> requests) {
@@ -29,42 +30,16 @@ public with sharing class FindPotentialDuplicatesAction {
                     throw new DuplicateDetectionEngine.DuplicateDetectionException('Object name is required');
                 }
 
-                List<DuplicateDetectionEngine.DuplicateSet> duplicates;
                 Set<Id> recordIds = req.recordId != null ? new Set<Id>{req.recordId} : null;
 
-                // Determine detection mode
-                String detectionMode = req.useAI == true ? 'AI' :
-                                       req.useHybrid == true ? 'Hybrid' : 'Algorithmic';
+                // Execute Hybrid detection: Algorithmic pre-filter + AI verification
+                AIDetectionEngine.AIAnalysisResult aiResult =
+                    AIDetectionEngine.detectDuplicatesHybrid(req.objectName, recordIds);
 
-                // Execute detection based on mode
-                if (req.useAI == true) {
-                    // Full AI detection using Atlas Engine
-                    AIDetectionEngine.AIAnalysisResult aiResult =
-                        AIDetectionEngine.detectDuplicatesWithAI(req.objectName, recordIds);
-                    duplicates = aiResult.duplicateSets;
-                    result.usedAI = aiResult.usedAI;
-                    result.aiModel = aiResult.aiModel;
-                    result.processingTimeMs = aiResult.processingTimeMs;
-                } else if (req.useHybrid == true) {
-                    // Hybrid mode: Algorithmic pre-filter + AI verification
-                    AIDetectionEngine.AIAnalysisResult aiResult =
-                        AIDetectionEngine.detectDuplicatesHybrid(req.objectName, recordIds);
-                    duplicates = aiResult.duplicateSets;
-                    result.usedAI = aiResult.usedAI;
-                    result.aiModel = aiResult.aiModel;
-                    result.processingTimeMs = aiResult.processingTimeMs;
-                } else {
-                    // Standard algorithmic detection (fast)
-                    Long startTime = System.currentTimeMillis();
-                    if (recordIds != null) {
-                        duplicates = DuplicateDetectionEngine.detectDuplicates(req.objectName, recordIds);
-                    } else {
-                        duplicates = DuplicateDetectionEngine.scanAllRecords(req.objectName);
-                    }
-                    result.usedAI = false;
-                    result.aiModel = 'Algorithmic';
-                    result.processingTimeMs = System.currentTimeMillis() - startTime;
-                }
+                List<DuplicateDetectionEngine.DuplicateSet> duplicates = aiResult.duplicateSets;
+                result.usedAI = aiResult.usedAI;
+                result.aiModel = aiResult.aiModel;
+                result.processingTimeMs = aiResult.processingTimeMs;
 
                 // Filter by confidence threshold if specified
                 Decimal threshold = req.confidenceThreshold != null ?
@@ -84,8 +59,8 @@ public with sharing class FindPotentialDuplicatesAction {
                 result.totalDuplicatesFound = filteredDuplicates.size();
                 result.highConfidenceCount = countHighConfidence(filteredDuplicates);
                 result.success = true;
-                result.detectionMode = detectionMode;
-                result.message = 'Found ' + filteredDuplicates.size() + ' duplicate sets using ' + detectionMode + ' detection';
+                result.detectionMode = 'Hybrid';
+                result.message = 'Found ' + filteredDuplicates.size() + ' duplicate sets using Hybrid AI detection';
 
             } catch (Exception e) {
                 result.success = false;
@@ -118,42 +93,29 @@ public with sharing class FindPotentialDuplicatesAction {
 
     /**
      * @description Input request wrapper for invocable action
+     *              Simplified for enterprise use - Hybrid mode is always used
      */
     public class Request {
         @InvocableVariable(
             required=false
             label='Record ID'
-            description='Specific record ID to check for duplicates (optional)'
+            description='Specific record ID to check for duplicates (optional - leave blank to scan all)'
         )
         public Id recordId;
 
         @InvocableVariable(
             required=true
             label='Object API Name'
-            description='API name of the object to scan for duplicates'
+            description='API name of the object to scan for duplicates (e.g., Account, Contact, Lead)'
         )
         public String objectName;
 
         @InvocableVariable(
             required=false
             label='Confidence Threshold'
-            description='Minimum confidence score to report (default from config)'
+            description='Minimum confidence score (0-100) to report duplicates. Default: uses config value.'
         )
         public Decimal confidenceThreshold;
-
-        @InvocableVariable(
-            required=false
-            label='Use AI Detection'
-            description='Use Atlas Engine AI for semantic duplicate detection (slower but smarter)'
-        )
-        public Boolean useAI;
-
-        @InvocableVariable(
-            required=false
-            label='Use Hybrid Detection'
-            description='Use fast algorithmic pre-filter with AI verification (best of both)'
-        )
-        public Boolean useHybrid;
     }
 
     /**

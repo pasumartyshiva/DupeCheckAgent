@@ -149,7 +149,7 @@ public with sharing class DuplicateIntelligenceController {
     }
 
     /**
-     * @description Scan specific object for duplicates
+     * @description Scan specific object for duplicates using Hybrid AI detection
      * @param objectName API name of object to scan
      * @return List of duplicate sets found
      */
@@ -160,7 +160,10 @@ public with sharing class DuplicateIntelligenceController {
         }
 
         try {
-            return DuplicateDetectionEngine.scanAllRecords(objectName);
+            // Use Hybrid detection: algorithmic pre-filter + AI verification
+            AIDetectionEngine.AIAnalysisResult result =
+                AIDetectionEngine.detectDuplicatesHybrid(objectName, null);
+            return result.duplicateSets;
         } catch (Exception e) {
             throw new AuraHandledException(e.getMessage());
         }
@@ -189,7 +192,7 @@ public with sharing class DuplicateIntelligenceController {
     }
 
     /**
-     * @description Get duplicate details for a specific record
+     * @description Get duplicate details for a specific record using Hybrid AI detection
      * @param recordId ID of the record to check
      * @return List of duplicate sets for the record
      */
@@ -201,7 +204,10 @@ public with sharing class DuplicateIntelligenceController {
 
         try {
             String objectName = recordId.getSobjectType().getDescribe().getName();
-            return DuplicateDetectionEngine.detectDuplicates(objectName, new Set<Id>{recordId});
+            // Use Hybrid detection: algorithmic pre-filter + AI verification
+            AIDetectionEngine.AIAnalysisResult result =
+                AIDetectionEngine.detectDuplicatesHybrid(objectName, new Set<Id>{recordId});
+            return result.duplicateSets;
         } catch (Exception e) {
             throw new AuraHandledException(e.getMessage());
         }

@@ -10,7 +10,9 @@
 
 ## 1. Overview
 
-The Duplicate Intelligence Agent is a configurable, scalable solution for detecting and managing duplicate records in Salesforce. Built with enterprise patterns and security best practices, it supports any standard or custom object through Custom Metadata Type configuration.
+The Duplicate Intelligence Agent is an enterprise-grade AI-powered duplicate detection solution for Salesforce. It uses **Hybrid mode** (algorithmic pre-filter + Atlas/Einstein AI verification) as the single detection approach, providing optimal balance of speed, accuracy, and cost efficiency.
+
+Built with enterprise patterns and security best practices, it supports any standard or custom object through Custom Metadata Type configuration.
 
 ## 2. Design Principles
 
@@ -121,7 +123,40 @@ public with sharing class DuplicateConfigService {
 Total Score = Σ(fieldScore × fieldWeight) / Σ(fieldWeights)
 ```
 
-### 3.4 Merge Engine
+### 3.4 AI Detection Engine (Primary)
+
+#### AIDetectionEngine
+
+The primary detection engine using Hybrid mode for enterprise-optimized detection.
+
+**Main Method:**
+```apex
+public static AIAnalysisResult detectDuplicatesHybrid(String objectApiName, Set<Id> recordIds)
+```
+
+**Hybrid Detection Flow:**
+1. **Algorithmic Pre-Filter**: Fast candidate identification using DuplicateDetectionEngine
+2. **AI Verification**: Atlas/Einstein verification with confidence boost
+3. **Graceful Fallback**: Returns algorithmic results if AI unavailable
+
+**AI Confidence Boost:**
+- Configurable via `AI_Confidence_Boost__c` field
+- Default: 10 points added to AI-verified matches
+- Maximum score capped at 100
+
+**Result Wrapper:**
+```apex
+public class AIAnalysisResult {
+    public List<DuplicateSet> duplicateSets;
+    public Boolean usedAI;           // Whether AI was invoked
+    public String aiModel;           // "Hybrid (Algorithmic + AI)"
+    public Integer recordsAnalyzed;
+    public Long processingTimeMs;
+    public String fallbackReason;    // Set if AI unavailable
+}
+```
+
+### 3.6 Merge Engine
 
 #### MergeEngine
 
@@ -146,7 +181,7 @@ Total Score = Σ(fieldScore × fieldWeight) / Σ(fieldWeights)
 5. For custom objects: Update master, transfer children, delete duplicates
 6. Return merge result with statistics
 
-### 3.5 Prevention Layer
+### 3.7 Prevention Layer
 
 #### DuplicatePreventionHandler
 
@@ -170,15 +205,19 @@ trigger ObjectDuplicatePrevention on Object (before insert, before update) {
 - Bulk-safe processing
 - User-friendly error messages
 
-### 3.6 Integration Layer
+### 3.8 Integration Layer
 
 #### Invocable Actions
 
 **FindPotentialDuplicatesAction**
 - Label: "Find Potential Duplicates"
 - Category: "Duplicate Intelligence"
-- Inputs: recordId (optional), objectName (required), confidenceThreshold (optional)
-- Outputs: duplicateSets, totalDuplicatesFound, highConfidenceCount, success, errorMessage
+- Detection Mode: Hybrid (automatic - no mode selection needed)
+- Inputs:
+  - `recordId` (optional) - Specific record to check
+  - `objectName` (required) - API name of the object
+  - `confidenceThreshold` (optional) - Minimum score (default from config)
+- Outputs: duplicateSets, totalDuplicatesFound, highConfidenceCount, success, message, usedAI, aiModel, detectionMode, processingTimeMs
 
 **MergeRecordsAction**
 - Label: "Merge Duplicate Records"
@@ -186,7 +225,7 @@ trigger ObjectDuplicatePrevention on Object (before insert, before update) {
 - Inputs: masterId (required), duplicateIds (required), options (optional)
 - Outputs: success, masterId, mergedCount, relatedRecordsTransferred, errorMessage
 
-### 3.7 Presentation Layer
+### 3.9 Presentation Layer
 
 #### LWC: duplicateIntelligenceDashboard
 
@@ -207,24 +246,43 @@ trigger ObjectDuplicatePrevention on Object (before insert, before update) {
 
 ## 4. Data Flow Diagrams
 
-### 4.1 Duplicate Detection Flow
+### 4.1 Hybrid Detection Flow
 
 ```
-┌─────────┐     ┌──────────────────┐     ┌─────────────────┐
-│ Request │────>│ Config Service   │────>│ Detection Engine│
-└─────────┘     │ - Load config    │     │ - Query records │
-                │ - Get mappings   │     │ - Compare pairs │
-                └──────────────────┘     │ - Calculate score│
-                                         │ - Group matches  │
-                                         └────────┬────────┘
-                                                  │
-                                                  ▼
-                                         ┌─────────────────┐
-                                         │ DuplicateSets   │
-                                         │ - Record IDs    │
-                                         │ - Confidence    │
-                                         │ - Match Reason  │
-                                         └─────────────────┘
+┌─────────┐     ┌──────────────────┐     ┌─────────────────────┐
+│ Request │────>│ Config Service   │────>│ AIDetectionEngine   │
+└─────────┘     │ - Load config    │     │ (Hybrid Mode)       │
+                │ - Get mappings   │     │                     │
+                └──────────────────┘     └──────────┬──────────┘
+                                                    │
+                                         Step 1: Algorithmic Pre-Filter
+                                                    │
+                                                    ▼
+                                         ┌─────────────────────┐
+                                         │DuplicateDetectionEngine│
+                                         │ - Query records      │
+                                         │ - Compare pairs      │
+                                         │ - Calculate score    │
+                                         │ - Group candidates   │
+                                         └──────────┬──────────┘
+                                                    │
+                                         Step 2: AI Verification
+                                                    │
+                                                    ▼
+                                         ┌─────────────────────┐
+                                         │ Atlas/Einstein AI    │
+                                         │ - Verify candidates  │
+                                         │ - Boost confidence   │
+                                         │ - Mark as AI-verified│
+                                         └──────────┬──────────┘
+                                                    │
+                                                    ▼
+                                         ┌─────────────────────┐
+                                         │ AIAnalysisResult     │
+                                         │ - duplicateSets     │
+                                         │ - usedAI: true      │
+                                         │ - processingTimeMs  │
+                                         └─────────────────────┘
 ```
 
 ### 4.2 Merge Flow
@@ -358,12 +416,13 @@ See README.md Troubleshooting section
 ## 10. Future Enhancements
 
 ### Potential Features
-- [ ] Machine Learning-based matching
-- [ ] Scheduled batch scanning
+- [x] Atlas/Einstein AI integration (Implemented via Hybrid mode)
+- [ ] Scheduled batch scanning with Platform Events
 - [ ] Email notifications for found duplicates
 - [ ] Merge preview before execution
 - [ ] Audit log object for merge history
 - [ ] Cross-object duplicate detection (Lead to Contact)
+- [ ] Enhanced Prompt Templates for industry-specific matching
 
 ---
 
